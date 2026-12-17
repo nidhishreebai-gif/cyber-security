@@ -27,6 +27,123 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const archCanvas = document.getElementById("architecture-params-chart");
+  if (archCanvas && window.architectureChartData && window.Chart) {
+    new Chart(archCanvas, {
+      type: "bar",
+      data: {
+        labels: window.architectureChartData.labels,
+        datasets: [{
+          label: "Trainable parameters",
+          data: window.architectureChartData.values,
+          backgroundColor: ["#36d6dc", "#5c9dff", "#55d6a1", "#ff6e78"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#8ea2b7", font: { size: 10 } },
+            grid: { color: "#1b3045" }
+          },
+          y: {
+            ticks: { color: "#dbe7f0", font: { size: 10 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  const accCanvas = document.getElementById("training-accuracy-chart");
+  if (accCanvas && window.trainingHistoryData && window.Chart) {
+    new Chart(accCanvas, {
+      type: "line",
+      data: {
+        labels: window.trainingHistoryData.epochs.map((e) => `Epoch ${e}`),
+        datasets: [
+          {
+            label: "Training accuracy",
+            data: window.trainingHistoryData.accuracy.map((v) => +(v * 100).toFixed(2)),
+            borderColor: "#36d6dc",
+            backgroundColor: "#36d6dc33",
+            tension: 0.25,
+            pointRadius: 3
+          },
+          {
+            label: "Validation accuracy",
+            data: window.trainingHistoryData.val_accuracy.map((v) => +(v * 100).toFixed(2)),
+            borderColor: "#55d6a1",
+            backgroundColor: "#55d6a133",
+            tension: 0.25,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: "#a8bac9", font: { size: 10 } } }
+        },
+        scales: {
+          x: { ticks: { color: "#8ea2b7", font: { size: 10 } }, grid: { color: "#1b3045" } },
+          y: {
+            min: 0,
+            max: 100,
+            ticks: { color: "#8ea2b7", font: { size: 10 }, callback: (v) => `${v}%` },
+            grid: { color: "#1b3045" }
+          }
+        }
+      }
+    });
+  }
+
+  const lossCanvas = document.getElementById("training-loss-chart");
+  if (lossCanvas && window.trainingHistoryData && window.Chart) {
+    new Chart(lossCanvas, {
+      type: "line",
+      data: {
+        labels: window.trainingHistoryData.epochs.map((e) => `Epoch ${e}`),
+        datasets: [
+          {
+            label: "Training loss",
+            data: window.trainingHistoryData.loss,
+            borderColor: "#5c9dff",
+            backgroundColor: "#5c9dff33",
+            tension: 0.25,
+            pointRadius: 3
+          },
+          {
+            label: "Validation loss",
+            data: window.trainingHistoryData.val_loss,
+            borderColor: "#ff6e78",
+            backgroundColor: "#ff6e7833",
+            tension: 0.25,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: "#a8bac9", font: { size: 10 } } }
+        },
+        scales: {
+          x: { ticks: { color: "#8ea2b7", font: { size: 10 } }, grid: { color: "#1b3045" } },
+          y: { ticks: { color: "#8ea2b7", font: { size: 10 } }, grid: { color: "#1b3045" } }
+        }
+      }
+    });
+  }
+
   const filter = document.getElementById("prediction-filter");
   const analysisTable = document.getElementById("analysis-table");
   if (filter && analysisTable) {

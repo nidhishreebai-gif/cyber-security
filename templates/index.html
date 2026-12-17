@@ -20,7 +20,7 @@
       <div class="summary-row"><span>Selected target</span><strong>{{ results.target_column }}</strong></div>
       <div class="summary-row"><span>Predictive features</span><strong>{{ results.feature_columns|length }}</strong></div>
       <div class="summary-row"><span>Suspicious share</span><strong>{% if results.records_analyzed %}{{ "%.1f"|format(results.suspicious_count / results.records_analyzed * 100) }}%{% else %}0.0%{% endif %}</strong></div>
-      <div class="summary-row"><span>Evaluation split</span><strong>75% / 25%</strong></div>
+      <div class="summary-row"><span>Evaluation split</span><strong>70% / 15% / 15%</strong></div>
       <a class="text-link" href="{{ url_for('performance') }}">Review model metrics <span>→</span></a>
     </article>
   </div>
@@ -29,8 +29,8 @@
   </article>
 {% else %}
   <section class="hero-panel">
-    <div class="hero-copy"><span class="hero-kicker"><span class="status-dot"></span> OFFLINE · DATASET-BASED ANALYSIS</span><h2>Turn traffic records<br>into <em>clear signals.</em></h2><p>Train a reproducible Random Forest on your labeled flow data, inspect held-out detections, and review meaningful evaluation metrics—all in one local dashboard.</p><a class="button" href="{{ url_for('upload') }}">Start with a dataset <span>→</span></a><div class="hero-disclaimer">Predictions are decision support—not proof of a cyberattack.</div></div>
-    <div class="hero-visual" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="core-shield"><span>✓</span></div><div class="signal signal-a">FLOW ANALYSIS <b>●</b></div><div class="signal signal-b">RANDOM FOREST <b>●</b></div><div class="signal signal-c">LOCAL ONLY <b>●</b></div></div>
+    <div class="hero-copy"><span class="hero-kicker"><span class="status-dot"></span> OFFLINE · DATASET-BASED ANALYSIS</span><h2>Turn traffic records<br>into <em>clear signals.</em></h2><p>Train a reproducible Deep Neural Network (DNN) on your labeled flow data, inspect held-out detections, and review meaningful evaluation metrics—all in one local dashboard.</p><a class="button" href="{{ url_for('upload') }}">Start with a dataset <span>→</span></a><div class="hero-disclaimer">Predictions are decision support—not proof of a cyberattack.</div></div>
+    <div class="hero-visual" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="core-shield"><span>✓</span></div><div class="signal signal-a">FLOW ANALYSIS <b>●</b></div><div class="signal signal-b">DEEP NEURAL NET <b>●</b></div><div class="signal signal-c">LOCAL ONLY <b>●</b></div></div>
   </section>
   <div class="section-heading"><div><p class="eyebrow">GET STARTED</p><h2>From CSV to insight</h2></div><span class="muted">A transparent, repeatable workflow</span></div>
   <div class="step-grid">

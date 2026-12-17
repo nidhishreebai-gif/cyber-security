@@ -6,6 +6,7 @@ ENV/
 
 # Python cache and bytecode
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *.pyo
 *.pyd
@@ -16,6 +17,7 @@ __pycache__/
 *.key
 *.pem
 *.crt
+instance/
 
 # IDE and OS files
 .vscode/
@@ -24,15 +26,17 @@ __pycache__/
 Thumbs.db
 
 # Generated runtime artifacts
+models/*.keras
+models/*.h5
 models/*.joblib
 models/*.pkl
 models/latest_*.csv
 models/latest_*.json
 models/*.json
 
-datasets/*.csv
-datasets/*.CSV
+datasets/*
 !datasets/.gitkeep
+!datasets/README.md
 
 # Logs and temporary files
 *.log

@@ -16,14 +16,19 @@ from preprocessing import (
     suggest_target_column,
 )
 from demo_data import make_synthetic_demo_dataset
-from predict import ModelPredictionError, load_model, predict_records
-from train_model import train_and_evaluate
+from predict import (
+    ModelPredictionError,
+    inspect_keras_model,
+    load_model,
+    predict_records_with_probabilities,
+)
+from train_model import resolve_artifact_paths, train_and_evaluate
 
 
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = BASE_DIR / "datasets"
 MODEL_FOLDER = BASE_DIR / "models"
-MODEL_PATH = MODEL_FOLDER / "traffic_random_forest.joblib"
+MODEL_PATH = MODEL_FOLDER / "traffic_dnn.keras"
 RESULTS_PATH = MODEL_FOLDER / "latest_results.json"
 ANALYSIS_PATH = MODEL_FOLDER / "latest_analysis.csv"
 ALLOWED_EXTENSION = ".csv"
@@ -117,6 +122,19 @@ def create_app(test_config: dict | None = None) -> Flask:
             summary = {
                 "dataset_name": request.form.get("dataset_name", "Uploaded dataset"),
                 "synthetic_demo": False,
+                "model_type": result["model_type"],
+                "framework": result["framework"],
+                "architecture": result["architecture"],
+                "split_sizes": result["split_sizes"],
+                "epochs_trained": result["epochs_trained"],
+                "batch_size": result["batch_size"],
+                "class_weights": result["class_weights"],
+                "training_history": result["training_history"],
+                "early_stopping": result["early_stopping"],
+                "trained_at": result["trained_at"],
+                "trainable_params": result["trainable_params"],
+                "total_params": result["total_params"],
+                "num_layers": result["num_layers"],
                 "target_column": result["target_column"],
                 "feature_columns": result["feature_columns"],
                 "dropped_feature_columns": result["dropped_feature_columns"],
@@ -152,6 +170,19 @@ def create_app(test_config: dict | None = None) -> Flask:
             summary = {
                 "dataset_name": "Synthetic demonstration dataset",
                 "synthetic_demo": True,
+                "model_type": result["model_type"],
+                "framework": result["framework"],
+                "architecture": result["architecture"],
+                "split_sizes": result["split_sizes"],
+                "epochs_trained": result["epochs_trained"],
+                "batch_size": result["batch_size"],
+                "class_weights": result["class_weights"],
+                "training_history": result["training_history"],
+                "early_stopping": result["early_stopping"],
+                "trained_at": result["trained_at"],
+                "trainable_params": result["trainable_params"],
+                "total_params": result["total_params"],
+                "num_layers": result["num_layers"],
                 "target_column": result["target_column"],
                 "feature_columns": result["feature_columns"],
                 "dropped_feature_columns": result["dropped_feature_columns"],
@@ -188,7 +219,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         )
 
         if request.method == "POST":
-            if not Path(app.config["MODEL_PATH"]).is_file():
+            keras_path, _ = resolve_artifact_paths(app.config["MODEL_PATH"])
+            if not keras_path.is_file():
                 flash("Train a model before predicting new records.", "error")
                 return redirect(url_for("predict"))
             try:
@@ -215,10 +247,12 @@ def create_app(test_config: dict | None = None) -> Flask:
             try:
                 uploaded.save(source_path)
                 records = read_dataset(source_path, require_target=False)
-                predictions = predict_records(
+                predictions, suspicious_probs, confidences = predict_records_with_probabilities(
                     app.config["MODEL_PATH"], records, artifact=artifact
                 )
                 records["Prediction"] = predictions
+                records["Suspicious Probability"] = [round(prob, 4) for prob in suspicious_probs]
+                records["Confidence (%)"] = [round(conf * 100.0, 1) for conf in confidences]
                 prediction_path = Path(app.config["ANALYSIS_PATH"]).with_name(
                     "latest_predictions.csv"
                 )
@@ -228,6 +262,15 @@ def create_app(test_config: dict | None = None) -> Flask:
                     "records_analyzed": len(records),
                     "normal_count": predictions.count("Normal"),
                     "suspicious_count": predictions.count("Suspicious"),
+                    "threshold": float(artifact.get("threshold", 0.5)),
+                    "avg_suspicious_probability": (
+                        float(sum(suspicious_probs) / len(suspicious_probs))
+                        if suspicious_probs
+                        else 0.0
+                    ),
+                    "max_suspicious_probability": (
+                        float(max(suspicious_probs)) if suspicious_probs else 0.0
+                    ),
                 }
                 Path(app.config["RESULTS_PATH"]).with_name(
                     "latest_predictions.json"
@@ -249,7 +292,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             return redirect(url_for("predict"))
 
         model_artifact = None
-        if Path(app.config["MODEL_PATH"]).is_file():
+        keras_path, _ = resolve_artifact_paths(app.config["MODEL_PATH"])
+        if keras_path.is_file():
             try:
                 model_artifact = load_model(app.config["MODEL_PATH"])
             except ModelPredictionError as exc:
@@ -286,6 +330,46 @@ def create_app(test_config: dict | None = None) -> Flask:
     def performance():
         results = _load_results(app.config["RESULTS_PATH"])
         return render_template("performance.html", results=results)
+
+    @app.route("/architecture")
+    def architecture():
+        results = _load_results(app.config["RESULTS_PATH"])
+        model_info = None
+        keras_path, _ = resolve_artifact_paths(app.config["MODEL_PATH"])
+        if keras_path.is_file():
+            try:
+                model_info = inspect_keras_model(app.config["MODEL_PATH"])
+            except ModelPredictionError as exc:
+                flash(str(exc), "error")
+        return render_template(
+            "architecture.html",
+            model_info=model_info,
+            results=results,
+        )
+
+    @app.route("/training")
+    def training():
+        results = _load_results(app.config["RESULTS_PATH"])
+        model_info = None
+        keras_path, _ = resolve_artifact_paths(app.config["MODEL_PATH"])
+        if keras_path.is_file():
+            try:
+                model_info = inspect_keras_model(app.config["MODEL_PATH"])
+            except ModelPredictionError as exc:
+                flash(str(exc), "error")
+        training_history = (results or {}).get("training_history") or (
+            (model_info or {}).get("training_history")
+        )
+        early_stopping = (results or {}).get("early_stopping") or (
+            (model_info or {}).get("early_stopping")
+        )
+        return render_template(
+            "training.html",
+            results=results,
+            model_info=model_info,
+            training_history=training_history,
+            early_stopping=early_stopping,
+        )
 
     @app.route("/about")
     def about():

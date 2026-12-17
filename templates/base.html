@@ -22,6 +22,8 @@
       <nav aria-label="Main navigation">
         <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}"><span>◫</span> Overview</a>
         <a class="nav-link {% if request.endpoint == 'upload' %}active{% endif %}" href="{{ url_for('upload') }}"><span>⇧</span> Dataset upload</a>
+        <a class="nav-link {% if request.endpoint == 'training' %}active{% endif %}" href="{{ url_for('training') }}"><span>∿</span> Model training</a>
+        <a class="nav-link {% if request.endpoint == 'architecture' %}active{% endif %}" href="{{ url_for('architecture') }}"><span>⬡</span> Deep Learning Architecture</a>
         <a class="nav-link {% if request.endpoint == 'analysis' %}active{% endif %}" href="{{ url_for('analysis') }}"><span>⌁</span> Traffic analysis</a>
         <a class="nav-link {% if request.endpoint == 'predict' %}active{% endif %}" href="{{ url_for('predict') }}"><span>▶</span> Run predictions</a>
         <a class="nav-link {% if request.endpoint == 'threats' %}active{% endif %}" href="{{ url_for('threats') }}"><span>⚑</span> Threat detection</a>

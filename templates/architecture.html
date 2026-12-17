@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Deep Learning Architecture{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">NEURAL NETWORK INSPECTION</p>
+    <h1>Deep Learning Architecture</h1>
+    <p class="page-subtitle">Live structural inspection of the saved TensorFlow/Keras Deep Neural Network.</p>
+  </div>
+  {% if model_info %}
+    <a class="button" href="{{ url_for('training') }}">View training history <span>→</span></a>
+  {% endif %}
+</div>
+
+{% if model_info %}
+  {% if model_info.synthetic_demo %}
+    <div class="notice warning"><strong>SYNTHETIC DEMONSTRATION</strong><span>This Keras DNN model was trained on generated toy data for workflow demonstration only. It does not represent real-world cyber threat detection.</span></div>
+  {% endif %}
+
+  <div class="metric-grid four-grid">
+    <article class="metric-card">
+      <span class="metric-label">INPUT FEATURES</span>
+      <strong>{{ model_info.input_features }}</strong>
+      <span class="metric-foot">Processed from {{ model_info.raw_feature_count }} raw CSV features</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">KERAS LAYERS</span>
+      <strong>{{ model_info.num_layers }}</strong>
+      <span class="metric-foot">Sequential layers after input tensor</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">TRAINABLE PARAMETERS</span>
+      <strong>{{ "{:,}".format(model_info.trainable_params) }}</strong>
+      <span class="metric-foot">{{ "{:,}".format(model_info.total_params) }} total parameters</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">OPTIMIZER &amp; LOSS</span>
+      <strong>{{ model_info.optimizer }}</strong>
+      <span class="metric-foot">{{ model_info.loss }}</span>
+    </article>
+  </div>
+
+  <article class="panel arch-diagram-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Live Keras Layer Topology</h2>
+        <p>Generated directly from the loaded model ({{ model_info.model_filename }})</p>
+      </div>
+      <span class="file-badge">{{ model_info.input_shape }}</span>
+    </div>
+    <div class="dnn-flow" role="region" aria-label="Keras DNN layer architecture diagram">
+      <div class="dnn-node dnn-input">
+        <span class="dnn-role">Input Layer</span>
+        <strong>{{ model_info.input_features }} Features</strong>
+        <small>Shape: {{ model_info.input_shape }}</small>
+        <small class="dnn-meta">Scaled + One-Hot Encoded</small>
+      </div>
+      {% for layer in model_info.layers %}
+        <div class="dnn-arrow" aria-hidden="true">→</div>
+        <div class="dnn-node {% if layer.type == 'Dropout' %}dnn-dropout{% elif layer.role == 'Output Layer' %}dnn-output{% else %}dnn-dense{% endif %}">
+          <span class="dnn-role">{{ layer.role }}</span>
+          {% if layer.type == 'Dense' %}
+            <strong>Dense ({{ layer.units }})</strong>
+            <small>Activation: {{ layer.activation|upper if layer.activation == 'relu' else layer.activation|capitalize }}</small>
+            <small class="dnn-meta">{{ "{:,}".format(layer.trainable_params) }} trainable params</small>
+          {% elif layer.type == 'Dropout' %}
+            <strong>Dropout ({{ "%.1f"|format(layer.dropout_rate) }})</strong>
+            <small>Regularization</small>
+            <small class="dnn-meta">0 params</small>
+          {% else %}
+            <strong>{{ layer.type }}</strong>
+            <small>{{ layer.output_shape }}</small>
+            <small class="dnn-meta">{{ "{:,}".format(layer.trainable_params) }} params</small>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <div class="content-grid">
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Trainable parameters by layer</h2>
+          <p>Actual parameter counts from loaded Keras layers</p>
+        </div>
+        <span class="panel-icon">⬡</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="architecture-params-chart" aria-label="Trainable parameters per Keras layer"></canvas>
+      </div>
+    </article>
+
+    <article class="panel summary-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Model information</h2>
+          <p>Inspected artifact metadata</p>
+        </div>
+      </div>
+      <div class="summary-row"><span>Framework</span><strong>{{ model_info.framework }}</strong></div>
+      <div class="summary-row"><span>Model type</span><strong>{{ model_info.model_type }}</strong></div>
+      <div class="summary-row"><span>Model filename</span><strong>{{ model_info.model_filename }}</strong></div>
+      <div class="summary-row"><span>Preprocessor config</span><strong>{{ model_info.preprocessor_filename }}</strong></div>
+      <div class="summary-row"><span>Input shape</span><strong>{{ model_info.input_shape }}</strong></div>
+      <div class="summary-row"><span>Number of layers</span><strong>{{ model_info.num_layers }}</strong></div>
+      <div class="summary-row"><span>Trainable parameters</span><strong>{{ "{:,}".format(model_info.trainable_params) }}</strong></div>
+      <div class="summary-row"><span>Optimizer</span><strong>{{ model_info.optimizer }}{% if model_info.learning_rate is not none %} (lr={{ "%.4g"|format(model_info.learning_rate) }}){% endif %}</strong></div>
+      <div class="summary-row"><span>Loss function</span><strong>{{ model_info.loss }}</strong></div>
+      <div class="summary-row"><span>Model training date</span><strong>{{ model_info.trained_at }}</strong></div>
+      <a class="text-link" href="{{ url_for('performance') }}">Review held-out evaluation <span>→</span></a>
+    </article>
+  </div>
+
+  <article class="panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Layer-by-layer Keras breakdown</h2>
+        <p>Inspected from `model.layers` on the saved `.keras` artifact</p>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Layer name</th>
+            <th>Layer type</th>
+            <th>Role</th>
+            <th>Units / Rate</th>
+            <th>Activation</th>
+            <th>Output shape</th>
+            <th>Trainable params</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>0</td>
+            <td>traffic_features</td>
+            <td>InputLayer</td>
+            <td>Input Layer</td>
+            <td>{{ model_info.input_features }} features</td>
+            <td>—</td>
+            <td>{{ model_info.input_shape }}</td>
+            <td>0</td>
+          </tr>
+          {% for layer in model_info.layers %}
+            <tr>
+              <td>{{ layer.index }}</td>
+              <td>{{ layer.name }}</td>
+              <td><span class="badge {% if layer.type == 'Dropout' %}badge-safe{% else %}badge-neutral{% endif %}">{{ layer.type }}</span></td>
+              <td>{{ layer.role }}</td>
+              <td>
+                {% if layer.units is not none %}
+                  {{ layer.units }} neurons
+                {% elif layer.dropout_rate is not none %}
+                  {{ "%.2f"|format(layer.dropout_rate) }} dropout
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>{{ layer.activation if layer.activation else '—' }}</td>
+              <td>{{ layer.output_shape }}</td>
+              <td>{{ "{:,}".format(layer.trainable_params) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+{% else %}
+  <div class="empty-state panel">
+    <span>⬡</span>
+    <h2>No trained Keras model available</h2>
+    <p>Upload a labeled dataset or run the synthetic demonstration to train the TensorFlow/Keras DNN and inspect its live architecture.</p>
+    <a class="button" href="{{ url_for('upload') }}">Upload dataset</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if model_info %}
+<script>
+  window.architectureChartData = {
+    labels: [
+      {% for layer in model_info.layers if layer.type == 'Dense' %}
+        "{{ layer.name }} ({{ layer.units }})"{{ "," if not loop.last }}
+      {% endfor %}
+    ],
+    values: [
+      {% for layer in model_info.layers if layer.type == 'Dense' %}
+        {{ layer.trainable_params }}{{ "," if not loop.last }}
+      {% endfor %}
+    ]
+  };
+</script>
+{% endif %}
+{% endblock %}

@@ -8,6 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 NORMAL_LABELS = {
@@ -209,3 +213,117 @@ def prepare_dataset(data: pd.DataFrame, target_column: str) -> PreparedDataset:
         dropped_rows=before_filtering - len(features),
         label_categories=sorted(original_labels.unique().tolist()),
     )
+
+
+def infer_feature_types(features: pd.DataFrame) -> tuple[list[str], list[str]]:
+    """Separate numeric/boolean columns from categorical columns."""
+    numeric_columns = features.select_dtypes(include=["number", "bool"]).columns.tolist()
+    categorical_columns = [
+        column for column in features.columns if column not in numeric_columns
+    ]
+    return numeric_columns, categorical_columns
+
+
+def align_features_for_preprocessing(
+    features: pd.DataFrame,
+    numeric_columns: list[str],
+    categorical_columns: list[str],
+) -> pd.DataFrame:
+    """Coerce numeric and categorical columns consistently before transformation."""
+    ordered_columns = list(numeric_columns) + list(categorical_columns)
+    aligned = features[ordered_columns].copy()
+    aligned = aligned.replace([np.inf, -np.inf], np.nan)
+
+    for column in numeric_columns:
+        series = aligned[column]
+        if pd.api.types.is_bool_dtype(series):
+            aligned[column] = series.astype("float64")
+        else:
+            aligned[column] = pd.to_numeric(series, errors="coerce").astype("float64")
+            aligned[column] = aligned[column].replace([np.inf, -np.inf], np.nan)
+
+    for column in categorical_columns:
+        series = aligned[column]
+        normalized = pd.Series(np.nan, index=aligned.index, dtype=object)
+        mask = series.notna()
+        if mask.any():
+            cleaned = series.loc[mask].astype(str).str.strip()
+            valid = cleaned.ne("") & cleaned.str.lower().ne("nan")
+            normalized.loc[cleaned.index[valid]] = cleaned.loc[valid]
+        aligned[column] = normalized
+
+    return aligned
+
+
+def build_preprocessor(
+    numeric_columns: list[str],
+    categorical_columns: list[str],
+) -> ColumnTransformer:
+    """Create an unfitted scaling and encoding transformer for tabular traffic data."""
+    transformers = []
+    if numeric_columns:
+        numeric_pipeline = Pipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler()),
+            ]
+        )
+        transformers.append(("numeric", numeric_pipeline, numeric_columns))
+
+    if categorical_columns:
+        categorical_pipeline = Pipeline(
+            steps=[
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                (
+                    "encoder",
+                    OneHotEncoder(
+                        handle_unknown="ignore",
+                        sparse_output=False,
+                        dtype=np.float32,
+                    ),
+                ),
+            ]
+        )
+        transformers.append(("categorical", categorical_pipeline, categorical_columns))
+
+    if not transformers:
+        raise DatasetValidationError(
+            "No numeric or categorical feature columns are available for preprocessing."
+        )
+
+    return ColumnTransformer(
+        transformers=transformers,
+        remainder="drop",
+        sparse_threshold=0.0,
+    )
+
+
+def transform_features(
+    preprocessor: ColumnTransformer,
+    features: pd.DataFrame,
+    numeric_columns: list[str],
+    categorical_columns: list[str],
+) -> np.ndarray:
+    """Align column types and apply a fitted preprocessor to produce float32 arrays."""
+    aligned = align_features_for_preprocessing(
+        features, numeric_columns, categorical_columns
+    )
+    transformed = preprocessor.transform(aligned)
+    return np.asarray(transformed, dtype=np.float32)
+
+
+def encode_binary_labels(labels: pd.Series) -> np.ndarray:
+    """Convert Normal/Suspicious text labels into binary integers (0/1)."""
+    return labels.map({"Normal": 0, "Suspicious": 1}).to_numpy(dtype=np.int32)
+
+
+def decode_binary_predictions(
+    probabilities: np.ndarray,
+    threshold: float = 0.5,
+) -> list[str]:
+    """Convert sigmoid probabilities into Normal/Suspicious class labels."""
+    flat_probs = np.asarray(probabilities, dtype=np.float32).reshape(-1)
+    return [
+        "Suspicious" if float(prob) >= threshold else "Normal"
+        for prob in flat_probs
+    ]

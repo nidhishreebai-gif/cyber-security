@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Model Training{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">TRAINING TELEMETRY</p>
+    <h1>Model Training</h1>
+    <p class="page-subtitle">Actual epoch-by-epoch training and validation metrics recorded during Keras `model.fit`.</p>
+  </div>
+  {% if results %}
+    <a class="button" href="{{ url_for('performance') }}">View test evaluation <span>→</span></a>
+  {% endif %}
+</div>
+
+{% if training_history and training_history.epochs %}
+  {% set is_synthetic = (results and results.synthetic_demo) or (model_info and model_info.synthetic_demo) %}
+  {% if is_synthetic %}
+    <div class="notice warning"><strong>SYNTHETIC DEMONSTRATION</strong><span>Training curves below come from generated toy data and must not be presented as real-world cyber threat detection evidence.</span></div>
+  {% endif %}
+
+  {% if early_stopping %}
+    <div class="notice info">
+      <strong>Early stopping status</strong>
+      <span>{{ early_stopping.status }} · Monitor: {{ early_stopping.monitor }} · Patience: {{ early_stopping.patience }} · Best validation loss: {{ "%.4f"|format(early_stopping.best_val_loss) if early_stopping.best_val_loss is not none else '—' }}</span>
+    </div>
+  {% endif %}
+
+  <div class="metric-grid four-grid">
+    <article class="metric-card">
+      <span class="metric-label">EPOCHS COMPLETED</span>
+      <strong>{{ training_history.epochs|length }}</strong>
+      <span class="metric-foot">
+        {% if early_stopping %}
+          Max {{ early_stopping.requested_epochs }} epochs · {{ "Stopped early" if early_stopping.triggered else "Completed" }}
+        {% else %}
+          Recorded training epochs
+        {% endif %}
+      </span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">TRAINING ACCURACY</span>
+      <strong>{{ "%.1f"|format(training_history.accuracy[-1] * 100) }}<small>%</small></strong>
+      <span class="metric-foot">Epoch {{ training_history.epochs[-1] }} training split</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">VALIDATION ACCURACY</span>
+      <strong>{{ "%.1f"|format(training_history.val_accuracy[-1] * 100) }}<small>%</small></strong>
+      <span class="metric-foot">Epoch {{ training_history.epochs[-1] }} validation split</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">VALIDATION LOSS</span>
+      <strong>{{ "%.4f"|format(training_history.val_loss[-1]) }}</strong>
+      <span class="metric-foot">Train loss: {{ "%.4f"|format(training_history.loss[-1]) }}</span>
+    </article>
+  </div>
+
+  <div class="content-grid performance-grid">
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Training vs. validation accuracy</h2>
+          <p>Accuracy recorded per epoch on train and validation splits</p>
+        </div>
+        <span class="panel-icon">∿</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="training-accuracy-chart" aria-label="Training and validation accuracy chart"></canvas>
+      </div>
+    </article>
+
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Training vs. validation loss</h2>
+          <p>Binary cross-entropy loss recorded per epoch</p>
+        </div>
+        <span class="panel-icon">◔</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="training-loss-chart" aria-label="Training and validation loss chart"></canvas>
+      </div>
+    </article>
+  </div>
+
+  <div class="content-grid">
+    <article class="panel table-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Epoch-by-epoch training progress</h2>
+          <p>Exact metrics saved from TensorFlow/Keras `History`</p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Epoch</th>
+              <th>Training loss</th>
+              <th>Validation loss</th>
+              <th>Training accuracy</th>
+              <th>Validation accuracy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for epoch in training_history.epochs %}
+              {% set idx = loop.index0 %}
+              <tr>
+                <td>
+                  {{ epoch }}
+                  {% if early_stopping and early_stopping.best_epoch == epoch %}
+                    <span class="badge badge-safe">Best val_loss</span>
+                  {% endif %}
+                </td>
+                <td>{{ "%.4f"|format(training_history.loss[idx]) }}</td>
+                <td>{{ "%.4f"|format(training_history.val_loss[idx]) }}</td>
+                <td>{{ "%.2f"|format(training_history.accuracy[idx] * 100) }}%</td>
+                <td>{{ "%.2f"|format(training_history.val_accuracy[idx] * 100) }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="panel summary-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Training configuration</h2>
+          <p>Recorded parameters for this run</p>
+        </div>
+      </div>
+      {% if results %}
+        <div class="summary-row"><span>Dataset</span><strong>{{ results.dataset_name }}</strong></div>
+        <div class="summary-row"><span>Target column</span><strong>{{ results.target_column }}</strong></div>
+      {% endif %}
+      {% if model_info %}
+        <div class="summary-row"><span>Framework</span><strong>{{ model_info.framework }}</strong></div>
+        <div class="summary-row"><span>Optimizer</span><strong>{{ model_info.optimizer }}</strong></div>
+        <div class="summary-row"><span>Loss function</span><strong>{{ model_info.loss }}</strong></div>
+        <div class="summary-row"><span>Batch size</span><strong>{{ model_info.batch_size if model_info.batch_size else 'Auto' }}</strong></div>
+        <div class="summary-row"><span>Trained at</span><strong>{{ model_info.trained_at }}</strong></div>
+      {% endif %}
+      {% if results and results.split_sizes %}
+        <div class="summary-row"><span>Train / Val / Test rows</span><strong>{{ results.split_sizes.train }} / {{ results.split_sizes.validation }} / {{ results.split_sizes.test }}</strong></div>
+      {% endif %}
+      {% if early_stopping %}
+        <div class="summary-row"><span>Early stopping</span><strong>{{ "Triggered (epoch " ~ early_stopping.stopped_epoch ~ ")" if early_stopping.triggered else "Not triggered" }}</strong></div>
+        <div class="summary-row"><span>Best epoch</span><strong>Epoch {{ early_stopping.best_epoch }}</strong></div>
+      {% endif %}
+      <a class="text-link" href="{{ url_for('architecture') }}">Inspect DNN architecture <span>→</span></a>
+    </article>
+  </div>
+{% else %}
+  <div class="empty-state panel">
+    <span>∿</span>
+    <h2>No training history available</h2>
+    <p>Upload and train on a labeled dataset (or run the synthetic demo) to record real epoch-by-epoch training and validation curves.</p>
+    <a class="button" href="{{ url_for('upload') }}">Upload dataset</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if training_history and training_history.epochs %}
+<script>
+  window.trainingHistoryData = {
+    epochs: {{ training_history.epochs | tojson }},
+    accuracy: {{ training_history.accuracy | tojson }},
+    val_accuracy: {{ training_history.val_accuracy | tojson }},
+    loss: {{ training_history.loss | tojson }},
+    val_loss: {{ training_history.val_loss | tojson }}
+  };
+</script>
+{% endif %}
+{% endblock %}
