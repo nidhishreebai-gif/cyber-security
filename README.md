@@ -185,7 +185,7 @@ The script:
 - saves the `.keras` model and `_preprocessor.joblib` configuration,
 - prints held-out test evaluation metrics.
 
-The application needs both saved artifacts to make predictions. They are generated locally during training and are excluded from Git; after cloning, train a model before using the prediction workflow. The reported sigmoid value uses a 0.5 decision threshold and should not be interpreted as a calibrated probability or a confirmed threat.
+The application needs both saved artifacts to make predictions. The repository includes the reviewed `models/traffic_dnn.keras` model and matching `models/traffic_dnn_preprocessor.joblib` artifact, so the prediction workflow is available after deployment without a local training step. Training from the UI replaces both files in the running instance. The reported sigmoid value uses a 0.5 decision threshold and should not be interpreted as a calibrated probability or a confirmed threat.
 
 ## Application Execution
 
@@ -220,6 +220,13 @@ http://127.0.0.1:5000
 - **Threat detection** (`/threats`): Searchable view of records flagged as suspicious.
 - **Model performance** (`/performance`): Accuracy, precision, recall, F1-score, confusion matrix, and classification report.
 - **About** (`/about`): Methodology, label mapping, and responsible-use limitations.
+- **Project demonstration** (`/demonstration`): Exhibition page with an animated walkthrough and links to the live workflow.
+
+## Render Deployment
+
+The repository includes `render.yaml`, `Procfile`, and `runtime.txt`. Render installs `requirements.txt` and starts the Flask app with Gunicorn, binding to Render's `PORT` environment variable. The health check uses `/demonstration`. The Keras model and its joblib preprocessing artifact are committed together so a fresh instance can serve predictions immediately.
+
+The app accepts CSV uploads up to 50 MB. Uploads, newly trained models, and generated results are written under `datasets/` and `models/` in the service filesystem. Render's default service filesystem is ephemeral: these runtime writes can disappear after a restart or deploy, and separate instances do not share them. The committed model pair is restored on a fresh deploy, but user uploads, generated results, and models trained through the UI are not durable. Use a persistent disk and configure the application paths to it if those writes must survive; ensure a single service instance handles writes to that disk. This repository's default configuration is intended for an exhibition/demo deployment.
 
 ## Model Evaluation
 
