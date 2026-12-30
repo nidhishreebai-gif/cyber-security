@@ -30,6 +30,8 @@ models/*.keras
 models/*.h5
 models/*.joblib
 models/*.pkl
+!models/traffic_dnn.keras
+!models/traffic_dnn_preprocessor.joblib
 models/latest_*.csv
 models/latest_*.json
 models/*.json

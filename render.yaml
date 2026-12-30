@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: cyber-threat-detection-demo
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 1 --timeout 120 app:app
+    healthCheckPath: /demonstration
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.6
+      - key: FLASK_SECRET_KEY
+        generateValue: true

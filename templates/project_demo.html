@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050607">
+  <title>AI-Based Detection of Cyber Threats in Unidirectional IP Traffic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/project_demo.css') }}">
+</head>
+<body>
+  <header class="exhibit-header">
+    <a class="exhibit-brand" href="{{ url_for('demonstration') }}">
+      <strong>AI-Based Detection of Cyber Threats in Unidirectional IP Traffic</strong>
+    </a>
+    <nav aria-label="Project demonstration navigation">
+      <a href="#project">Project</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="{{ url_for('predict') }}">Live demo</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="hero-grid"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> RESEARCH EXHIBITION · OFFLINE DATASET ANALYSIS</p>
+        <h1>AI-Based Detection of <em>Cyber Threats</em> in Unidirectional IP Traffic</h1>
+        <p class="hero-summary">A Flask and TensorFlow/Keras research prototype that validates traffic-flow CSVs, prepares features safely, and classifies records as Normal or Suspicious using a trained Deep Neural Network.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#project">Explore the project <span>→</span></a>
+          <a class="button button-secondary" href="#how-it-works">See how it works</a>
+        </div>
+        <p class="hero-warning">Predictions are decision-support signals, not confirmed incidents.</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="radar-ring ring-one"></div>
+        <div class="radar-ring ring-two"></div>
+        <div class="radar-ring ring-three"></div>
+        <div class="radar-core"><span>AI</span><small>DNN CLASSIFIER</small></div>
+        <span class="packet packet-one">TCP</span>
+        <span class="packet packet-two">UDP</span>
+        <span class="packet packet-three">FLOW</span>
+      </div>
+    </section>
+
+    <section class="quick-access" aria-label="Project demonstration sections">
+      <a class="access-card" href="#project">
+        <span class="access-number">01</span>
+        <div><strong>Explore the Project</strong><p>Understand the problem, methodology, architecture, and limitations.</p></div>
+        <span class="access-arrow">↗</span>
+      </a>
+      <a class="access-card" href="#how-it-works">
+        <span class="access-number">02</span>
+        <div><strong>See How It Works</strong><p>Follow the actual six-stage processing pipeline in motion.</p></div>
+        <span class="access-arrow">↗</span>
+      </a>
+      <a class="access-card access-card-live" href="{{ url_for('predict') }}">
+        <span class="access-number">03</span>
+        <div><strong>Try the Actual Live Demo</strong><p>{% if model_available %}Use the saved TensorFlow model to classify a compatible CSV.{% else %}Train a labeled dataset to enable saved-model prediction.{% endif %}</p></div>
+        <span class="access-arrow">↗</span>
+      </a>
+    </section>
+
+    <section class="content-section" id="project">
+      <div class="section-heading">
+        <p class="eyebrow">PROJECT OVERVIEW</p>
+        <h2>From high-volume traffic records to clear classifications</h2>
+        <p>This prototype demonstrates a reproducible offline workflow for binary Normal/Suspicious classification. It does not capture or monitor live packets.</p>
+      </div>
+
+      <div class="overview-grid">
+        <article class="glass-card"><span class="card-label">PROBLEM STATEMENT</span><h3>Manual inspection does not scale</h3><p>Network environments produce large volumes of tabular flow records. Identifying suspicious patterns manually is slow and difficult to reproduce. The project provides a supervised, dataset-based classification workflow that judges can inspect end-to-end.</p></article>
+        <article class="glass-card"><span class="card-label">PROPOSED SOLUTION</span><h3>Offline DNN classification</h3><p>Validate a labeled CSV, remove identifier and leakage-prone fields, preprocess features, split data reproducibly, train a TensorFlow/Keras DNN, and retain the model with its preprocessing configuration for later inference.</p></article>
+        <article class="glass-card"><span class="card-label">RESEARCH OBJECTIVES</span><h3>Transparent and repeatable</h3><ul><li>Validate dataset structure and labels.</li><li>Prepare numeric and categorical features without training leakage.</li><li>Train and evaluate a binary DNN.</li><li>Display prediction probabilities and confidence scores.</li><li>Keep synthetic demonstrations clearly separated from real predictions.</li></ul></article>
+      </div>
+
+      <div class="method-grid">
+        <article class="glass-card method-card">
+          <span class="card-label">PROJECT METHODOLOGY</span>
+          <h3>Implemented pipeline</h3>
+          <ol class="method-list">
+            <li><span>01</span><div><strong>Dataset validation</strong><p>Read a bounded CSV, validate structure, and identify a target column.</p></div></li>
+            <li><span>02</span><div><strong>Leakage-safe preparation</strong><p>Remove identifiers and label-like fields, clean invalid values, and split 70% train / 15% validation / 15% test.</p></div></li>
+            <li><span>03</span><div><strong>Feature transformation</strong><p>Fit medians, StandardScaler, most-frequent imputation, and OneHotEncoder on training data only.</p></div></li>
+            <li><span>04</span><div><strong>DNN training</strong><p>Train Dense 128 → 64 → 32 layers with ReLU, Dropout, Adam, and binary cross-entropy.</p></div></li>
+            <li><span>05</span><div><strong>Evaluation and inference</strong><p>Evaluate held-out records, save artifacts, and use the saved preprocessor plus Keras model for new CSV records.</p></div></li>
+          </ol>
+        </article>
+        <article class="glass-card architecture-card">
+          <span class="card-label">DEEP LEARNING ARCHITECTURE</span>
+          <h3>Actual implemented Keras topology</h3>
+          <div class="architecture-stack" aria-label="DNN architecture: input, dense 128, dropout 0.3, dense 64, dropout 0.2, dense 32, dropout 0.2, sigmoid output">
+            <div class="arch-node arch-input"><strong>Input</strong><small>Processed features</small></div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-node"><strong>Dense 128</strong><small>ReLU · Dropout 0.3</small></div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-node"><strong>Dense 64</strong><small>ReLU · Dropout 0.2</small></div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-node"><strong>Dense 32</strong><small>ReLU · Dropout 0.2</small></div>
+            <div class="arch-arrow">↓</div>
+            <div class="arch-node arch-output"><strong>Dense 1</strong><small>Sigmoid · 0.5 threshold</small></div>
+          </div>
+          <p class="architecture-note">Adam optimizer · Binary cross-entropy · Balanced class weights · Validation EarlyStopping</p>
+        </article>
+      </div>
+
+      <div class="detail-grid">
+        <article class="glass-card"><span class="card-label">DATASET INFORMATION</span><h3>Compatible offline CSVs</h3><p>The application accepts labeled CSV datasets for training and feature-only CSVs for prediction. It is designed for flow datasets such as CICIDS2017 or UNSW-NB15, subject to their licenses and documentation. No dataset is bundled with the repository.</p></article>
+        <article class="glass-card"><span class="card-label">TECHNOLOGIES USED</span><h3>Current stack</h3><div class="technology-chips"><span>Python</span><span>Flask</span><span>pandas</span><span>NumPy</span><span>scikit-learn</span><span>TensorFlow</span><span>Keras</span><span>Chart.js</span></div></article>
+        <article class="glass-card"><span class="card-label">REAL-WORLD APPLICATIONS</span><h3>Decision support contexts</h3><p>Security operations research, academic threat-detection studies, offline dataset analysis, alert prioritization, and model-evaluation demonstrations. Operational use requires authorized data, contextual validation, and human review.</p></article>
+        <article class="glass-card"><span class="card-label">ADVANTAGES &amp; LIMITATIONS</span><h3>What the project demonstrates</h3><p><strong>Advantages:</strong> reproducible preprocessing, saved-model inference, clear UI, leakage controls, and explicit synthetic-demo labeling.</p><p><strong>Limitations:</strong> offline tabular analysis only, binary labels, possible correlated-flow leakage, no calibrated probability guarantee, and no live packet capture or external alerting.</p></article>
+      </div>
+    </section>
+
+    <section class="animation-section" id="how-it-works">
+      <div class="section-heading">
+        <p class="eyebrow">INTERACTIVE PIPELINE</p>
+        <h2>See the real workflow in motion</h2>
+        <p>This visualization explains the implemented processing stages. It is illustrative and does not generate model results.</p>
+      </div>
+
+      <div class="animation-controls" aria-label="Animation controls">
+        <button class="control-button" id="animation-start" type="button">▶ Start</button>
+        <button class="control-button" id="animation-pause" type="button">Ⅱ Pause</button>
+        <button class="control-button" id="animation-replay" type="button">↻ Replay</button>
+        <span id="animation-status" aria-live="polite">Ready · Step 1 of 6</span>
+      </div>
+
+      <div class="pipeline-stage" id="pipeline-stage" data-state="paused">
+        <div class="pipeline-track" aria-hidden="true"><span class="packet-flow packet-flow-one"></span><span class="packet-flow packet-flow-two"></span></div>
+        <div class="stage-grid">
+          <article class="pipeline-step active" data-step="1"><span>01</span><div class="stage-icon">CSV</div><h3>Network traffic data input</h3><p>Upload a compatible CSV dataset or feature-only CSV.</p></article>
+          <article class="pipeline-step" data-step="2"><span>02</span><div class="stage-icon">✓</div><h3>Data preprocessing</h3><p>Validate, clean, remove identifiers and leakage-prone fields.</p></article>
+          <article class="pipeline-step" data-step="3"><span>03</span><div class="stage-icon">SC</div><h3>Feature preparation</h3><p>Impute, scale numeric fields, and one-hot encode categoricals.</p></article>
+          <article class="pipeline-step" data-step="4"><span>04</span><div class="neural-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Deep Learning processing</h3><p>Pass processed features through the saved Keras DNN.</p></article>
+          <article class="pipeline-step" data-step="5"><span>05</span><div class="stage-icon">σ</div><h3>Classification</h3><p>Generate a sigmoid suspicious probability and apply the 0.5 threshold.</p></article>
+          <article class="pipeline-step" data-step="6"><span>06</span><div class="result-icon">N/S</div><h3>Final result</h3><p>Display Normal or Suspicious with confidence and probability.</p></article>
+        </div>
+        <div class="processing-indicator" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <p class="animation-caption">Step 4 reflects the implemented Dense 128 → 64 → 32 → Sigmoid topology. Result labels are explanatory placeholders, not predictions.</p>
+    </section>
+
+    <section class="live-demo-section" id="live-demo">
+      <div class="live-demo-copy">
+        <p class="eyebrow">ACTUAL WORKING DEMO</p>
+        <h2>Test compatible traffic records with the saved model</h2>
+        <p>The live demo reuses the existing Flask `/predict` workflow: CSV validation, saved preprocessing, TensorFlow model loading, prediction probabilities, and result tables.</p>
+        <ul>
+          <li>Upload a feature CSV with the required trained feature columns.</li>
+          <li>Review Normal/Suspicious classifications and suspicious probability.</li>
+          <li>Inspect confidence and the number of records analysed.</li>
+        </ul>
+      </div>
+      <div class="live-demo-card">
+        <span class="model-status {% if model_available %}ready{% else %}not-ready{% endif %}">
+          {% if model_available %}SAVED MODEL AVAILABLE{% else %}TRAINING REQUIRED{% endif %}
+        </span>
+        <h3>{% if model_available %}Ready for live prediction{% else %}No saved model detected{% endif %}</h3>
+        <p>{% if model_available %}The saved Keras model artifact is present. Upload a compatible CSV to receive actual model predictions.{% else %}Train a labeled dataset using the existing application before using live prediction.{% endif %}</p>
+        <a class="button button-primary" href="{{ url_for('predict') }}">{% if model_available %}Open actual live demo{% else %}Open prediction workflow{% endif %} <span>→</span></a>
+        <small>Never treated as confirmed incidents</small>
+      </div>
+    </section>
+
+    <section class="deployment-note">
+      <p class="eyebrow">DEPLOYMENT READINESS</p>
+      <h2>Designed for QR access on judges’ phones</h2>
+      <p>The landing page is responsive and uses the existing Flask routes. A public deployment URL will be required before a final QR code is generated.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div><span>AI-Based Detection of Cyber Threats in Unidirectional IP Traffic</span></div>
+    <a href="{{ url_for('index') }}">Open existing dashboard →</a>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/project_demo.js') }}"></script>
+</body>
+</html>

@@ -41,6 +41,22 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, route)
             self.assertIn(b"Deep Learning Architecture", response.data)
 
+    def test_exhibition_landing_page_and_pipeline_controls_load(self):
+        response = self.client.get("/demonstration")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Explore the Project", response.data)
+        self.assertIn(b"See How It Works", response.data)
+        self.assertIn(b"Try the Actual Live Demo", response.data)
+        self.assertIn(b"Network traffic data input", response.data)
+        self.assertIn(b"Data preprocessing", response.data)
+        self.assertIn(b"Feature preparation", response.data)
+        self.assertIn(b"Deep Learning processing", response.data)
+        self.assertIn(b"Classification", response.data)
+        self.assertIn(b"Final result", response.data)
+        self.assertIn(b"animation-start", response.data)
+        self.assertIn(b"animation-pause", response.data)
+        self.assertIn(b"animation-replay", response.data)
+
     def test_architecture_and_training_show_empty_states_before_training(self):
         arch_page = self.client.get("/architecture")
         self.assertEqual(arch_page.status_code, 200)
@@ -121,6 +137,16 @@ class RouteTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Only .csv files are supported", response.data)
+
+    def test_rejects_invalid_csv_dataset(self):
+        response = self.client.post(
+            "/upload",
+            data={"dataset": (io.BytesIO(b"not a dataset"), "invalid.csv")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"The CSV file has no data rows", response.data)
 
     def test_synthetic_demo_is_explicitly_labeled(self):
         response = self.client.post("/demo")

@@ -21,6 +21,7 @@
       <div class="nav-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
         <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}"><span>◫</span> Overview</a>
+        <a class="nav-link {% if request.endpoint == 'demonstration' %}active{% endif %}" href="{{ url_for('demonstration') }}"><span>◎</span> Project showcase</a>
         <a class="nav-link {% if request.endpoint == 'upload' %}active{% endif %}" href="{{ url_for('upload') }}"><span>⇧</span> Dataset upload</a>
         <a class="nav-link {% if request.endpoint == 'training' %}active{% endif %}" href="{{ url_for('training') }}"><span>∿</span> Model training</a>
         <a class="nav-link {% if request.endpoint == 'architecture' %}active{% endif %}" href="{{ url_for('architecture') }}"><span>⬡</span> Deep Learning Architecture</a>

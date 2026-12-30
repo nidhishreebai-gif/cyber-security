@@ -375,6 +375,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     def about():
         return render_template("about.html")
 
+    @app.route("/demonstration")
+    def demonstration():
+        keras_path, _ = resolve_artifact_paths(app.config["MODEL_PATH"])
+        return render_template(
+            "project_demo.html",
+            model_available=keras_path.is_file(),
+        )
+
     return app
 
 
@@ -412,4 +420,8 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=False)
+    app.run(
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "5000")),
+        debug=False,
+    )
